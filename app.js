@@ -1,11 +1,14 @@
 import {
-  APPS, REASONS, newData, addSlip, removeSlip, setLastReason, countByReason, removeLastSlip, currentStreakMs, bestStreakMs,
-  countByApp, splitDuration, parseBackup,
+  APPS, REASONS, newData, addSlip, removeSlip, removeLastSlip, setLastReason,
+  countByApp, countByReason, parseBackup,
 } from './logic.js';
+import {
+  $, plural, item, when, deleteButton, showStreak,
+} from './ui.js';
+import { isLocked } from './vault.js';
+import { SECOND_KEY } from './second.js';
 
 const KEY = 'scroll-free';
-const $ = (id) => document.getElementById(id);
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 let data = load();
 let undoTimer;
@@ -42,20 +45,8 @@ function say(message) {
   $('notice').textContent = message;
 }
 
-function item(tag, text) {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  return node;
-}
-
 function renderStreak() {
-  const now = new Date();
-  const current = splitDuration(currentStreakMs(data, now));
-  const best = splitDuration(bestStreakMs(data, now));
-  $('days').textContent = current.days;
-  $('days-word').textContent = current.days === 1 ? 'day' : 'days';
-  $('clock').textContent = `${plural(current.hours, 'hour')} ${current.minutes} min ${current.seconds} sec`;
-  $('best').textContent = `Best: ${best.days ? plural(best.days, 'day') : `${best.hours} h ${best.minutes} min`}`;
+  showStreak('', data);
 }
 
 function renderHistory() {
@@ -66,22 +57,13 @@ function renderHistory() {
   const reasons = countByReason(data);
   $('reasons').replaceChildren(...table(REASONS, reasons));
   $('reasons-block').hidden = Object.values(reasons).every((n) => n === 0);
-  // The year is only shown for slips from an earlier year.
-  const when = (date) => date.toLocaleString(undefined, {
-    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-    year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
-  });
   $('slips').replaceChildren(
     ...data.slips.map((slip, index) => {
       const row = document.createElement('li');
       const name = item('span', APPS[slip.app]);
       const date = when(new Date(slip.at));
       name.append(item('small', slip.why ? `${date}, ${REASONS[slip.why]}` : date));
-      const remove = item('button', '\u00d7');
-      remove.type = 'button';
-      remove.className = 'delete';
-      remove.setAttribute('aria-label', `Delete ${APPS[slip.app]} slip, ${date}`);
-      remove.addEventListener('click', () => {
+      const remove = deleteButton(`Delete ${APPS[slip.app]} slip, ${date}`, () => {
         if (!confirm(`Delete this slip?\n${APPS[slip.app]}, ${date}`)) return;
         closeSteps();
         if (save(removeSlip(data, index))) say('Slip deleted.');
@@ -156,7 +138,10 @@ $('undo').addEventListener('click', () => {
 
 $('save').addEventListener('click', async () => {
   const name = `scroll-free-backup-${new Date().toLocaleDateString('en-CA')}.json`;
-  const file = new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' });
+  // The second record goes into the file still locked.
+  const locked = JSON.parse(localStorage.getItem(SECOND_KEY) ?? 'null');
+  const backup = locked ? { ...data, locked } : data;
+  const file = new File([JSON.stringify(backup, null, 2)], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
@@ -179,8 +164,11 @@ $('file').addEventListener('change', async () => {
   $('file').value = '';
   if (!file) return;
   let restored;
+  let locked;
   try {
-    restored = parseBackup(await file.text());
+    const text = await file.text();
+    restored = parseBackup(text);
+    ({ locked } = JSON.parse(text));
   } catch (error) {
     alert(error.message);
     return;
@@ -189,7 +177,9 @@ $('file').addEventListener('change', async () => {
     + `with this backup (${plural(restored.slips.length, 'slip')})?`;
   if (!confirm(question)) return;
   closeSteps();
-  if (save(restored)) alert('Backup restored.');
+  if (!save(restored)) return;
+  if (isLocked(locked)) localStorage.setItem(SECOND_KEY, JSON.stringify(locked));
+  alert('Backup restored.');
 });
 
 render();

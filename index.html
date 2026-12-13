@@ -13,12 +13,13 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
+  <script type="module" src="second.js"></script>
 </head>
 <body>
-  <main>
+  <main id="home">
     <section class="streak" aria-label="Your streak">
       <div class="ring">
-        <p class="days"><span id="days">0</span> <span id="days-word">days</span></p>
+        <p class="days"><span class="big" id="days">0</span> <span id="days-word">days</span></p>
         <p class="clock" id="clock">0 hours 0 min 0 sec</p>
       </div>
       <p class="caption">without short form content</p>
@@ -71,6 +72,55 @@
       <button type="button" id="restore">Restore from backup</button>
       <input type="file" id="file" accept=".json,application/json" hidden>
     </details>
+  </main>
+
+  <button type="button" class="next" id="next">Next</button>
+
+  <main id="gate" hidden>
+    <form id="pass-form" autocomplete="off">
+      <h1 id="gate-title">Enter passcode</h1>
+      <input type="password" id="pass" aria-labelledby="gate-title" autocomplete="off">
+      <div id="again-row" hidden>
+        <label for="again">Type it again</label>
+        <input type="password" id="again" autocomplete="off">
+      </div>
+      <p class="notice" id="gate-help" role="status"></p>
+      <button type="submit" class="primary">Continue</button>
+    </form>
+    <button type="button" class="link" data-back>Back</button>
+    <button type="button" class="link" id="forgot" hidden>Forgot passcode</button>
+  </main>
+
+  <main id="second" hidden>
+    <section class="streak" aria-label="Second counter">
+      <div class="ring">
+        <p class="days"><span class="big" id="b-days">0</span> <span id="b-days-word">days</span></p>
+        <p class="clock" id="b-clock">0 hours 0 min 0 sec</p>
+      </div>
+      <p class="caption">and counting</p>
+      <p class="best" id="b-best"></p>
+    </section>
+
+    <section class="actions">
+      <button type="button" class="primary" id="b-slip">I slipped</button>
+      <div id="b-why" hidden>
+        <p id="b-why-title">Why? (optional)</p>
+        <div class="choices" role="group" aria-labelledby="b-why-title">
+          <button type="button" data-why="eating">Eating</button>
+          <button type="button" data-why="bored">Bored</button>
+          <button type="button" data-why="bed">In bed</button>
+          <button type="button" data-why="stressed">Stressed</button>
+        </div>
+        <button type="button" id="b-skip">Skip</button>
+        <button type="button" class="link" id="b-cancel">Cancel</button>
+      </div>
+    </section>
+
+    <details id="b-history">
+      <summary>History</summary>
+      <ul id="b-slips"></ul>
+    </details>
+    <button type="button" class="link" data-back>Back</button>
   </main>
 </body>
 </html>
