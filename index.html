@@ -39,6 +39,17 @@
         <button type="button" class="link" id="cancel">Cancel</button>
       </div>
 
+      <div id="why" hidden>
+        <p id="why-title">Why? (optional)</p>
+        <div class="choices" role="group" aria-labelledby="why-title">
+          <button type="button" data-why="eating">Eating</button>
+          <button type="button" data-why="bored">Bored</button>
+          <button type="button" data-why="bed">In bed</button>
+          <button type="button" data-why="stressed">Stressed</button>
+        </div>
+        <button type="button" class="link" id="skip">Skip</button>
+      </div>
+
       <p class="notice" id="notice" role="status"></p>
       <button type="button" class="link" id="undo" hidden>Undo</button>
     </section>
@@ -46,6 +57,10 @@
     <details>
       <summary>History</summary>
       <dl id="counts"></dl>
+      <div id="reasons-block" hidden>
+        <h2>Why</h2>
+        <dl id="reasons"></dl>
+      </div>
       <ul id="slips"></ul>
     </details>
 

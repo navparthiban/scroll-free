@@ -7,6 +7,13 @@ export const APPS = {
   other: 'Other',
 };
 
+export const REASONS = {
+  eating: 'Eating',
+  bored: 'Bored',
+  bed: 'In bed',
+  stressed: 'Stressed',
+};
+
 export function newData(now) {
   return { version: 1, startedAt: now.toISOString(), slips: [] };
 }
@@ -15,8 +22,16 @@ export function addSlip(data, app, now) {
   return { ...data, slips: [...data.slips, { at: now.toISOString(), app }] };
 }
 
+export function removeSlip(data, index) {
+  return { ...data, slips: data.slips.filter((_, i) => i !== index) };
+}
+
 export function removeLastSlip(data) {
-  return { ...data, slips: data.slips.slice(0, -1) };
+  return removeSlip(data, data.slips.length - 1);
+}
+
+export function setLastReason(data, why) {
+  return { ...data, slips: data.slips.with(-1, { ...data.slips.at(-1), why }) };
 }
 
 export function currentStreakMs(data, now) {
@@ -35,6 +50,12 @@ export function bestStreakMs(data, now) {
 export function countByApp(data) {
   const counts = Object.fromEntries(Object.keys(APPS).map((key) => [key, 0]));
   for (const slip of data.slips) counts[slip.app] += 1;
+  return counts;
+}
+
+export function countByReason(data) {
+  const counts = Object.fromEntries(Object.keys(REASONS).map((key) => [key, 0]));
+  for (const slip of data.slips) if (slip.why) counts[slip.why] += 1;
   return counts;
 }
 
@@ -61,10 +82,11 @@ export function parseBackup(text) {
   const ok = data?.version === 1
     && isTime(data.startedAt)
     && Array.isArray(data.slips)
-    && data.slips.every((s) => isTime(s?.at) && Object.hasOwn(APPS, s.app));
+    && data.slips.every((s) => isTime(s?.at) && Object.hasOwn(APPS, s.app)
+      && (s.why === undefined || Object.hasOwn(REASONS, s.why)));
   if (!ok) throw bad;
   const slips = data.slips
-    .map(({ at, app }) => ({ at, app }))
+    .map(({ at, app, why }) => (why ? { at, app, why } : { at, app }))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return { version: 1, startedAt: data.startedAt, slips };
 }

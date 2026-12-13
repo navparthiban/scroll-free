@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   newData, addSlip, removeLastSlip, currentStreakMs, bestStreakMs,
-  countByApp, splitDuration, parseBackup,
+  countByApp, splitDuration, parseBackup, setLastReason, countByReason, removeSlip,
 } from '../logic.js';
 
 const at = (iso) => new Date(iso);
@@ -92,4 +92,36 @@ test('puts restored slips in time order', () => {
     ],
   }));
   assert.deepEqual(data.slips.map((s) => s.app), ['reels', 'reddit']);
+});
+
+const twoSlips = () => addSlip(
+  addSlip(newData(start), 'reddit', at('2026-12-02T00:00:00Z')),
+  'reels', at('2026-12-05T00:00:00Z'),
+);
+
+test('adds the reason to the latest slip only', () => {
+  const before = twoSlips();
+  const after = setLastReason(before, 'eating');
+  assert.deepEqual(after.slips.map((s) => s.why), [undefined, 'eating']);
+  assert.equal(before.slips[1].why, undefined);
+});
+
+test('counts slips for each reason and ignores slips without one', () => {
+  assert.deepEqual(countByReason(setLastReason(twoSlips(), 'bed')), { eating: 0, bored: 0, bed: 1, stressed: 0 });
+});
+
+test('deleting a slip removes that one and reworks the streak', () => {
+  const data = removeSlip(twoSlips(), 1);
+  assert.deepEqual(data.slips.map((s) => s.app), ['reddit']);
+  assert.equal(currentStreakMs(data, at('2026-12-06T00:00:00Z')), 4 * DAY);
+});
+
+test('a backup keeps the reasons', () => {
+  const data = setLastReason(twoSlips(), 'stressed');
+  assert.deepEqual(parseBackup(JSON.stringify(data)), data);
+});
+
+test('rejects a backup with an unknown reason', () => {
+  const text = '{"version":1,"startedAt":"2026-12-01T00:00:00Z","slips":[{"at":"2026-12-02T00:00:00Z","app":"reddit","why":"<img>"}]}';
+  assert.throws(() => parseBackup(text), /isn't a Scroll Free backup/);
 });

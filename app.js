@@ -1,5 +1,5 @@
 import {
-  APPS, newData, addSlip, removeLastSlip, currentStreakMs, bestStreakMs,
+  APPS, REASONS, newData, addSlip, removeSlip, setLastReason, countByReason, removeLastSlip, currentStreakMs, bestStreakMs,
   countByApp, splitDuration, parseBackup,
 } from './logic.js';
 
@@ -60,20 +60,35 @@ function renderStreak() {
 
 function renderHistory() {
   const counts = countByApp(data);
-  $('counts').replaceChildren(
-    ...Object.entries(APPS).flatMap(([key, name]) => [item('dt', name), item('dd', counts[key])]),
-  );
+  const table = (names, totals) => Object.entries(names)
+    .flatMap(([key, name]) => [item('dt', name), item('dd', totals[key])]);
+  $('counts').replaceChildren(...table(APPS, counts));
+  const reasons = countByReason(data);
+  $('reasons').replaceChildren(...table(REASONS, reasons));
+  $('reasons-block').hidden = Object.values(reasons).every((n) => n === 0);
   // The year is only shown for slips from an earlier year.
   const when = (date) => date.toLocaleString(undefined, {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
     year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
   });
   $('slips').replaceChildren(
-    ...data.slips.toReversed().map((slip) => {
+    ...data.slips.map((slip, index) => {
       const row = document.createElement('li');
-      row.append(item('span', APPS[slip.app]), item('span', when(new Date(slip.at))));
+      const name = item('span', APPS[slip.app]);
+      const date = when(new Date(slip.at));
+      name.append(item('small', slip.why ? `${date}, ${REASONS[slip.why]}` : date));
+      const remove = item('button', '\u00d7');
+      remove.type = 'button';
+      remove.className = 'delete';
+      remove.setAttribute('aria-label', `Delete ${APPS[slip.app]} slip, ${date}`);
+      remove.addEventListener('click', () => {
+        if (!confirm(`Delete this slip?\n${APPS[slip.app]}, ${date}`)) return;
+        closeSteps();
+        if (save(removeSlip(data, index))) say('Slip deleted.');
+      });
+      row.append(name, remove);
       return row;
-    }),
+    }).reverse(),
   );
   if (!data.slips.length) $('slips').replaceChildren(item('li', 'No slips yet.'));
 }
@@ -83,9 +98,11 @@ function render() {
   renderHistory();
 }
 
-function showPicker(open) {
-  $('picker').hidden = !open;
-  $('slip').hidden = open;
+// Shows one step of logging a slip: 'picker', 'why', or none.
+function showStep(step) {
+  $('picker').hidden = step !== 'picker';
+  $('why').hidden = step !== 'why';
+  $('slip').hidden = Boolean(step);
 }
 
 function hideUndo() {
@@ -93,26 +110,44 @@ function hideUndo() {
   $('undo').hidden = true;
 }
 
-$('slip').addEventListener('click', () => {
+// Used when the record changes some other way, so Undo and "Why?" can't hit the wrong slip.
+function closeSteps() {
+  showStep(null);
   hideUndo();
   say('');
-  showPicker(true);
-});
+}
 
-$('cancel').addEventListener('click', () => showPicker(false));
-
-$('picker').addEventListener('click', (event) => {
-  const app = event.target.dataset.app;
-  if (!app) return;
-  showPicker(false);
-  if (!save(addSlip(data, app, new Date()))) return;
+function finishLogging() {
+  showStep(null);
   say('Logged. The count starts again now.');
   $('undo').hidden = false;
   undoTimer = setTimeout(() => {
     hideUndo();
     say('');
   }, 10_000);
+}
+
+$('slip').addEventListener('click', () => {
+  closeSteps();
+  showStep('picker');
 });
+
+$('cancel').addEventListener('click', () => showStep(null));
+
+$('picker').addEventListener('click', (event) => {
+  const app = event.target.dataset.app;
+  if (!app) return;
+  // Saved right away, so the slip is kept even if the app is closed before "Why?".
+  if (!save(addSlip(data, app, new Date()))) return showStep(null);
+  showStep('why');
+});
+
+$('why').addEventListener('click', (event) => {
+  const { why } = event.target.dataset;
+  if (why && save(setLastReason(data, why))) finishLogging();
+});
+
+$('skip').addEventListener('click', finishLogging);
 
 $('undo').addEventListener('click', () => {
   hideUndo();
@@ -153,8 +188,7 @@ $('file').addEventListener('change', async () => {
   const question = `Replace your current record (${plural(data.slips.length, 'slip')}) `
     + `with this backup (${plural(restored.slips.length, 'slip')})?`;
   if (!confirm(question)) return;
-  hideUndo();
-  showPicker(false);
+  closeSteps();
   if (save(restored)) alert('Backup restored.');
 });
 
