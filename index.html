@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Scroll Free</title>
+  <meta name="theme-color" content="#1f2b33">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Scroll Free">
+  <link rel="icon" href="icon-180.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <section class="streak" aria-label="Your streak">
+      <div class="ring">
+        <p class="days"><span id="days">0</span> <span id="days-word">days</span></p>
+        <p class="clock" id="clock">0 hours 0 min 0 sec</p>
+      </div>
+      <p class="caption">without short form content</p>
+      <p class="best" id="best"></p>
+    </section>
+
+    <section class="actions">
+      <button type="button" class="primary" id="slip">I slipped</button>
+
+      <div id="picker" hidden>
+        <p id="picker-title">Which one?</p>
+        <div class="choices" role="group" aria-labelledby="picker-title">
+          <button type="button" data-app="reddit">Reddit</button>
+          <button type="button" data-app="shorts">YouTube Shorts</button>
+          <button type="button" data-app="reels">Instagram Reels</button>
+          <button type="button" data-app="other">Other</button>
+        </div>
+        <button type="button" class="link" id="cancel">Cancel</button>
+      </div>
+
+      <p class="notice" id="notice" role="status"></p>
+      <button type="button" class="link" id="undo" hidden>Undo</button>
+    </section>
+
+    <details>
+      <summary>History</summary>
+      <dl id="counts"></dl>
+      <ul id="slips"></ul>
+    </details>
+
+    <details>
+      <summary>Backup</summary>
+      <p class="help">Your record is only on this phone. Save a backup now and then.</p>
+      <button type="button" id="save">Save backup</button>
+      <button type="button" id="restore">Restore from backup</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </details>
+  </main>
+</body>
+</html>
