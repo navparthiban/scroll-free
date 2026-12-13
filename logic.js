@@ -90,3 +90,24 @@ export function parseBackup(text) {
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return { version: 1, startedAt: data.startedAt, slips };
 }
+
+// month is 0 to 11. blanks is how many empty boxes come before day 1 in a Sunday-first week.
+export function monthDays(data, year, month, now) {
+  const key = (date) => new Date(date).toDateString();
+  const midnight = (date) => new Date(date).setHours(0, 0, 0, 0);
+  const slipDays = new Set(data.slips.map((s) => key(s.at)));
+  const days = Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => {
+    const date = new Date(year, month, i + 1);
+    return {
+      day: i + 1,
+      slipped: slipDays.has(key(date)),
+      tracked: date >= midnight(data.startedAt) && date <= midnight(now),
+      today: key(date) === key(now),
+    };
+  });
+  return { blanks: new Date(year, month, 1).getDay(), days };
+}
+
+export function backupDue(lastBackup, startedAt, now) {
+  return now.getTime() - Date.parse(lastBackup ?? startedAt) > 30 * 86_400_000;
+}

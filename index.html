@@ -53,7 +53,20 @@
 
       <p class="notice" id="notice" role="status"></p>
       <button type="button" class="link" id="undo" hidden>Undo</button>
+      <button type="button" class="link" id="remind" hidden>No backup in over a month. Save one now</button>
     </section>
+
+    <details>
+      <summary>Calendar</summary>
+      <div class="month">
+        <button type="button" id="prev" aria-label="Previous month">‹</button>
+        <h2 id="month-name"></h2>
+        <button type="button" id="next-month" aria-label="Next month">›</button>
+      </div>
+      <div class="week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <ol class="week" id="days-grid"></ol>
+      <p class="help">A filled circle is a day you slipped.</p>
+    </details>
 
     <details>
       <summary>History</summary>

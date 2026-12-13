@@ -133,3 +133,17 @@ button.next {
   padding: 0 1.25rem;
   color: var(--muted);
 }
+
+.month { display: flex; align-items: center; justify-content: space-between; }
+.month h2 { margin: 0; }
+details .month button { width: 2.75rem; min-height: 2.75rem; margin: 0; font-size: 1.5rem; line-height: 1; }
+button:disabled { opacity: 0.3; cursor: default; }
+
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.25rem; margin: 0.75rem 0 0; text-align: center; }
+ol.week { margin-top: 0.25rem; padding: 0; list-style: none; }
+ol.week li { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 50%; font-size: 0.9375rem; }
+div.week { color: var(--muted); font-size: 0.875rem; }
+ol.week li.outside { color: var(--muted); opacity: 0.4; }
+ol.week li.today { border-color: var(--sage); }
+ol.week li.slipped { background: var(--sage); color: var(--dusk); font-weight: 800; }
+details .help:last-child { margin-top: 0.75rem; }
